@@ -13,6 +13,9 @@ import model.Task;
 import model.WorkTask;
 import persistence.FileTaskRepository;
 import persistence.TaskRepository;
+import util.ReminderService;
+import javafx.animation.PauseTransition;
+import javafx.util.Duration;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -24,15 +27,19 @@ public class Main extends Application {
 
     @Override
     public void start(Stage stage) {
-        // Initialize repository
+
         repository = new FileTaskRepository("data/tasks.txt");
         taskObservableList = FXCollections.observableArrayList();
 
-        // Load tasks from file
         List<Task> tasks = repository.loadAll();
         taskObservableList.addAll(tasks);
+        PauseTransition reminderDelay = new PauseTransition(Duration.seconds(5));
+        reminderDelay.setOnFinished(e ->
+                ReminderService.checkReminders(taskObservableList)
+        );
+        reminderDelay.play();
 
-        // --- UI ---
+        //UI
         VBox root = new VBox(10);
         root.setPadding(new Insets(15));
 
@@ -47,6 +54,7 @@ public class Main extends Application {
         descField.setPromptText("Description");
 
         DatePicker datePicker = new DatePicker();
+        datePicker.setPromptText("Set Due date");
 
         ComboBox<String> typeBox = new ComboBox<>();
         typeBox.getItems().addAll("Personal", "Work");
@@ -91,17 +99,17 @@ public class Main extends Application {
                     setGraphic(null);
                     setText(null);
                 } else {
-                    // Row container
+
                     HBox row = new HBox(10);
                     row.setPadding(new Insets(10));
                     row.getStyleClass().add("task-card");
 
 
-                    // Checkbox
+
                     CheckBox completedCheck = new CheckBox();
                     completedCheck.setSelected(task.isCompleted());
 
-                    // Text VBox
+
                     VBox textBox = new VBox(3);
                     Label titleLabel = new Label(task.getTitle());
                     titleLabel.getStyleClass().add("task-title");
@@ -111,13 +119,13 @@ public class Main extends Application {
                     metaLabel.getStyleClass().add("task-meta");
                     textBox.getChildren().addAll(titleLabel, descLabel, metaLabel);
 
-                    // Delete button
+
                     Button deleteBtn = new Button("Delete");
                     deleteBtn.getStyleClass().add("delete-button");
 
                     HBox.setHgrow(textBox, Priority.ALWAYS);
 
-                    // Strike-through if completed
+
                     if (task.isCompleted()) {
                         row.getStyleClass().add("task-completed");
                     }
@@ -125,7 +133,7 @@ public class Main extends Application {
                     row.getChildren().addAll(completedCheck, textBox, deleteBtn);
                     setGraphic(row);
 
-                    // Interaction handlers
+
                     completedCheck.setOnAction(e -> {
                         task.setCompleted(completedCheck.isSelected());
                         saveAllTasks();
@@ -140,7 +148,7 @@ public class Main extends Application {
             }
         });
 
-        // Input layout
+
         HBox inputRow = new HBox(titleField, typeBox, datePicker, addButton);
         inputRow.getStyleClass().add("input-row");
 
@@ -149,7 +157,7 @@ public class Main extends Application {
 
         root.getChildren().addAll(titleLabel, inputCard, taskListView);
 
-        // Add button action
+
         addButton.setOnAction(e -> {
             String title = titleField.getText().trim();
             String desc = descField.getText().trim();
@@ -169,14 +177,14 @@ public class Main extends Application {
             taskObservableList.add(task);
             saveAllTasks();
 
-            // Clear input fields
+
             titleField.clear();
             descField.clear();
             typeBox.setValue(null);
             datePicker.setValue(null);
         });
 
-        // Scene and CSS
+
         Scene scene = new Scene(root, 800, 500);
         scene.getStylesheets().add(getClass().getResource("/application/style.css").toExternalForm());
         stage.setScene(scene);
@@ -184,7 +192,7 @@ public class Main extends Application {
         stage.show();
     }
 
-    // Save all tasks to file
+
     private void saveAllTasks() {
         try {
             FileTaskRepository fileRepo = (FileTaskRepository) repository;
